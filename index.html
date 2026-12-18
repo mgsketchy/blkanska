@@ -40,7 +40,7 @@ header p{margin:8px 0 0;color:#bdbdbd;max-width:62ch}
 <header>
   <div class="wrap">
     <h1>Bałkańska</h1>
-    <p>Prace i zakupy z notatki Keep. Przeciągnij za uchwyt ⋮⋮ (albo użyj strzałek), żeby ustawić priorytety. Wszystko zapisuje się samo i każdy widzi zmiany.</p>
+    <p>Prace i zakupy z notatki Keep. Kolejność (priorytet) zmieniasz strzałkami ↑↓ albo przeciągając za uchwyt ⋮⋮ — na telefonie najpierw przytrzymaj uchwyt chwilę. Wszystko zapisuje się samo i każdy widzi zmiany.</p>
     <div class="stats">
       <div class="stat"><b id="sT">0/0</b><span>czynności zrobione</span><div class="bar"><i id="bT"></i></div></div>
       <div class="stat"><b id="sB">0/0</b><span>rzeczy kupione</span><div class="bar"><i id="bB"></i></div></div>
@@ -93,7 +93,9 @@ ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 .dt.empty{color:var(--mut)}
 .row.done .t{text-decoration:line-through;color:var(--mut)}
 .row.hid{display:none}
-.h{grid-area:h;border:0;background:none;color:var(--mut);font-size:20px;cursor:grab;height:44px;touch-action:none;letter-spacing:-3px}
+.h{grid-area:h;border:0;background:none;color:var(--mut);font-size:20px;cursor:grab;height:44px;letter-spacing:-3px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.h.hold{background:var(--ink);color:var(--bg);border-radius:6px}
+@media(pointer:coarse){.h{border:1px solid var(--line);border-radius:6px;height:40px}}
 .n{grid-area:n;font-weight:800;text-align:center;font-size:15px;border-radius:6px;padding:2px 0}
 [data-p="1"]{--pc:#2f6fe0}[data-p="2"]{--pc:#e8711a}[data-p="3"]{--pc:#8b4fd8}[data-p="4"]{--pc:#d9366f}[data-p="5"]{--pc:#11968a}
 .row[data-p]{background:color-mix(in srgb,var(--pc) 18%,var(--bg));box-shadow:inset 4px 0 0 var(--pc)}
@@ -305,7 +307,8 @@ for(const list of Object.values(lists)){
   list.addEventListener('keydown',e=>{
     if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){const li=e.target.closest('.row');if(li){e.preventDefault();move(li.dataset.id,e.key==='ArrowUp'?-1:1)}}
   });
-  if(window.Sortable)Sortable.create(list,{group:'balk',handle:'.h',animation:150,
+  if(window.Sortable)Sortable.create(list,{group:'balk',handle:'.h',animation:150,delay:450,delayOnTouchOnly:true,touchStartThreshold:6,
+    onChoose(e){e.item.querySelector('.h')?.classList.add('hold')},onUnchoose(e){e.item.querySelector('.h')?.classList.remove('hold')},
     onStart(){dragging=true},onEnd(){dragging=false;reorderFromDom()}});
 }
 
