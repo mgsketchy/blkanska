@@ -86,8 +86,11 @@ h2 small{font-size:15px;color:var(--mut);font-weight:500}
 .hint{color:var(--mut);font-size:14px;margin:0 0 12px}
 ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 .row{display:grid;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);background:var(--bg);grid-template-areas:"h n d t q w m x";grid-template-columns:32px 30px 28px minmax(0,1fr) 180px 150px 72px 36px}
-#tasks .row{grid-template-areas:"h n d t w m x";grid-template-columns:32px 30px 28px minmax(0,1fr) 150px 72px 36px}
-#tasks .q{display:none}
+#tasks .row{grid-template-areas:"h n d t dt w m x";grid-template-columns:32px 30px 28px minmax(0,1fr) 210px 150px 72px 36px}
+#tasks .q,#buys .dt{display:none}
+.dt{grid-area:dt;border:1px solid transparent;border-radius:6px;padding:8px;font-size:16px;width:100%;min-height:40px;background:var(--card)}
+.dt:hover{border-color:var(--line)}.dt:focus{border-color:var(--ink);outline:none}
+.dt.empty{color:var(--mut)}
 .row.done .t{text-decoration:line-through;color:var(--mut)}
 .row.hid{display:none}
 .h{grid-area:h;border:0;background:none;color:var(--mut);font-size:20px;cursor:grab;height:44px;touch-action:none;letter-spacing:-3px}
@@ -120,7 +123,7 @@ ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 .add button{min-height:44px;border:0;border-radius:8px;background:var(--ink);color:var(--bg);padding:0 18px;font-weight:600}
 @media(max-width:760px){
  .row,#tasks .row{grid-template-columns:32px 30px minmax(0,1fr) minmax(0,1fr) 36px;grid-template-areas:"h d t t x" "h n q w m";row-gap:4px}
- #tasks .row{grid-template-areas:"h d t t x" "h n w w m"}
+ #tasks .row{grid-template-areas:"h d t t x" "h n dt w m"}
  .n{align-self:center}
  .m{justify-content:flex-end}
 }
@@ -154,6 +157,7 @@ ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 <input type="checkbox" class="d" aria-label="Zrobione">
 <input class="t" aria-label="Nazwa">
 <span class="q"><input class="qty" inputmode="decimal" placeholder="ilość" aria-label="Ilość"><select class="u" aria-label="Jednostka"></select></span>
+<input type="datetime-local" class="dt" aria-label="Data i godzina">
 <select class="w" aria-label="Osoba odpowiedzialna"></select>
 <span class="m"><button class="up" type="button" aria-label="W górę">↑</button><button class="dn" type="button" aria-label="W dół">↓</button></span>
 <button class="x" type="button" aria-label="Usuń">×</button>
@@ -193,6 +197,7 @@ function setVal(el,v){if(document.activeElement!==el&&el.value!==v)el.value=v}
 function fill(li,it){
   setVal(li.querySelector('.t'),it.text||'');
   setVal(li.querySelector('.qty'),it.qty||'');
+  const dt=li.querySelector('.dt');setVal(dt,it.due||'');dt.classList.toggle('empty',!it.due);
   const u=li.querySelector('.u');
   if(it.unit&&![...u.options].some(o=>o.value===it.unit)){const o=document.createElement('option');o.textContent=it.unit;u.append(o)}
   setVal(u,it.unit||'szt');
@@ -285,6 +290,7 @@ for(const list of Object.values(lists)){
     if(e.target.classList.contains('d'))save(id,{done:e.target.checked});
     else if(e.target.classList.contains('u'))save(id,{unit:e.target.value});
     else if(e.target.classList.contains('w'))save(id,{who:e.target.value});
+    else if(e.target.classList.contains('dt'))save(id,{due:e.target.value});
   });
   list.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.closest?.('.row'))render()},0));
   list.addEventListener('click',e=>{
