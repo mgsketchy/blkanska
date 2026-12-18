@@ -74,6 +74,7 @@ header p{margin:8px 0 0;color:#bdbdbd;max-width:62ch}
   <label><input type="checkbox" id="hide"> Ukryj zrobione</label>
   <label>Osoba <select id="fw"><option value="">Wszyscy</option></select></label>
   <button class="btn" id="copy" type="button">Kopiuj listę zakupów</button>
+  <span class="chips" id="legend"></span>
   <span id="st">Wczytywanie…</span>
 </div>
 
@@ -91,7 +92,12 @@ ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 .row.hid{display:none}
 .h{grid-area:h;border:0;background:none;color:var(--mut);font-size:20px;cursor:grab;height:44px;touch-action:none;letter-spacing:-3px}
 .n{grid-area:n;font-weight:800;text-align:center;font-size:15px;border-radius:6px;padding:2px 0}
-.row:nth-child(-n+3) .n{background:var(--acc);color:var(--accInk)}
+[data-p="1"]{--pc:#2f6fe0}[data-p="2"]{--pc:#e8711a}[data-p="3"]{--pc:#8b4fd8}[data-p="4"]{--pc:#d9366f}[data-p="5"]{--pc:#11968a}
+.row[data-p]{background:color-mix(in srgb,var(--pc) 18%,var(--bg));box-shadow:inset 4px 0 0 var(--pc)}
+.row[data-p] .w{background:var(--pc);color:#fff;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.chip i{width:12px;height:12px;border-radius:3px;background:var(--pc)}
 .d{grid-area:d;width:22px;height:22px;accent-color:var(--ink);margin:0 auto}
 .t,.qty,.w,.u{border:1px solid transparent;background:transparent;border-radius:6px;padding:8px;font-size:16px;width:100%;min-height:40px}
 .t:hover,.qty:hover,.w:hover,.u:hover{border-color:var(--line)}
@@ -100,7 +106,7 @@ ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 .q{grid-area:q;display:flex;gap:4px}
 .qty{width:80px;flex:none;text-align:right;background:var(--card)}
 .u{background:var(--card);flex:1}
-.w{grid-area:w;background:var(--card)}
+.w{grid-area:w;background:var(--card);cursor:pointer}
 .w::placeholder,.qty::placeholder{color:var(--mut)}
 .m{grid-area:m;display:flex}
 .m button,.x{border:0;background:none;width:36px;height:44px;color:var(--mut);font-size:18px;border-radius:6px}
@@ -132,7 +138,6 @@ ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
     <ol id="buys" data-type="buy"></ol>
     <form class="add" data-type="buy"><input placeholder="Dodaj rzecz do kupienia…" aria-label="Nowa rzecz do kupienia"><button>Dodaj</button></form>
   </section>
-  <datalist id="people"></datalist>
 </main>
 
 <style>
@@ -149,7 +154,7 @@ ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 <input type="checkbox" class="d" aria-label="Zrobione">
 <input class="t" aria-label="Nazwa">
 <span class="q"><input class="qty" inputmode="decimal" placeholder="ilość" aria-label="Ilość"><select class="u" aria-label="Jednostka"></select></span>
-<input class="w" list="people" placeholder="kto?" aria-label="Osoba odpowiedzialna">
+<select class="w" aria-label="Osoba odpowiedzialna"></select>
 <span class="m"><button class="up" type="button" aria-label="W górę">↑</button><button class="dn" type="button" aria-label="W dół">↓</button></span>
 <button class="x" type="button" aria-label="Usuń">×</button>
 </li></template>
@@ -162,12 +167,15 @@ const API='https://jwwmogwcvtohsnajzjvd.supabase.co/rest/v1/rpc/';
 const AK='sb_publishable_zTBLFNcKok7nb5C4ctZuXQ_QZnL-w7Q';
 const LK=decodeURIComponent(location.hash.slice(1)).trim();
 const UNITS=['szt','m','m²','kg','l','ml','opak.','kpl'];
+const PEOPLE=['Mateusz','Paweł','Osoba X','Osoba Y','Osoba Z'];
 
 let items=new Map(),ready=false,dragging=false,lastDel=null,toastT,inflight=0,wseq=0;
 const lists={task:$('#tasks'),buy:$('#buys')};
 const rows=new Map(),timers={};
 const tpl=$('#tpl');
 tpl.content.querySelector('.u').innerHTML=UNITS.map(u=>`<option>${u}</option>`).join('');
+tpl.content.querySelector('.w').innerHTML='<option value="">kto?</option>'+PEOPLE.map(p=>`<option>${p}</option>`).join('');
+$('#legend').innerHTML=PEOPLE.map((p,i)=>`<span class="chip" data-p="${i+1}"><i></i>${p}</span>`).join('');
 
 function status(t,err){const s=$('#st');s.textContent=t;s.classList.toggle('err',!!err)}
 function nid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -188,7 +196,10 @@ function fill(li,it){
   const u=li.querySelector('.u');
   if(it.unit&&![...u.options].some(o=>o.value===it.unit)){const o=document.createElement('option');o.textContent=it.unit;u.append(o)}
   setVal(u,it.unit||'szt');
-  setVal(li.querySelector('.w'),it.who||'');
+  const w=li.querySelector('.w'),who=(it.who||'').trim();
+  if(who&&![...w.options].some(o=>o.value===who)){const o=document.createElement('option');o.textContent=who;w.append(o)}
+  setVal(w,who);
+  const pi=PEOPLE.indexOf(who);if(pi>=0)li.dataset.p=pi+1;else delete li.dataset.p;
   li.querySelector('.d').checked=!!it.done;
   li.classList.toggle('done',!!it.done);
 }
@@ -216,8 +227,8 @@ function render(){
     $('#b'+k).style.width=arr.length?(done/arr.length*100)+'%':'0';
     $('#c'+k).textContent=arr.length+' poz.';
   }
-  const people=[...new Set([...items.values()].map(i=>(i.who||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pl'));
-  const dl=$('#people');dl.textContent='';people.forEach(p=>{const o=document.createElement('option');o.value=p;dl.append(o)});
+  const extra=[...new Set([...items.values()].map(i=>(i.who||'').trim()).filter(w=>w&&!PEOPLE.includes(w)))];
+  const people=[...PEOPLE,...extra];
   const sel=$('#fw'),cur=sel.value;
   sel.length=1;people.forEach(p=>{const o=document.createElement('option');o.value=o.textContent=p;sel.append(o)});
   if(cur&&!people.includes(cur)){const o=document.createElement('option');o.value=o.textContent=cur;sel.append(o)}
@@ -268,12 +279,12 @@ for(const list of Object.values(lists)){
     const li=e.target.closest('.row');if(!li)return;const id=li.dataset.id;
     if(e.target.classList.contains('t'))later(id,'text',e.target.value);
     else if(e.target.classList.contains('qty'))later(id,'qty',e.target.value.trim());
-    else if(e.target.classList.contains('w'))later(id,'who',e.target.value);
   });
   list.addEventListener('change',e=>{
     const li=e.target.closest('.row');if(!li)return;const id=li.dataset.id;
     if(e.target.classList.contains('d'))save(id,{done:e.target.checked});
     else if(e.target.classList.contains('u'))save(id,{unit:e.target.value});
+    else if(e.target.classList.contains('w'))save(id,{who:e.target.value});
   });
   list.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.closest?.('.row'))render()},0));
   list.addEventListener('click',e=>{
