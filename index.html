@@ -47,6 +47,29 @@ header p{margin:8px 0 0;color:#bdbdbd;max-width:62ch}
     </div>
   </div>
 </header>
+<style>
+.top{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:16px;padding:20px 0 6px}
+.top label{display:block;font-weight:600;font-size:14px;color:var(--mut);margin-bottom:6px}
+.gate{background:var(--acc);color:var(--accInk);border-radius:12px;padding:14px 16px}
+.gate label{color:var(--accInk);opacity:.75}
+.gate .in{display:flex;gap:8px;align-items:center}
+#gate{flex:1;min-height:52px;border:0;background:transparent;font:800 34px/1 Archivo,system-ui,sans-serif;letter-spacing:2px;color:var(--accInk);padding:0;width:100%}
+#gate:focus{outline:2px solid var(--accInk);outline-offset:4px;border-radius:4px}
+#gcopy{min-height:44px;border:0;border-radius:8px;background:var(--accInk);color:var(--acc);padding:0 14px;font-weight:700;flex:none}
+#notes{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;font:16px/1.5 Archivo,system-ui,sans-serif}
+#notes:focus{outline:none;border-color:var(--ink)}
+@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="wrap top">
+  <div class="gate">
+    <label for="gate">Kod do bramki wejściowej</label>
+    <div class="in"><input id="gate" autocomplete="off" spellcheck="false" aria-label="Kod do bramki wejściowej"><button id="gcopy" type="button">Kopiuj</button></div>
+  </div>
+  <div>
+    <label for="notes">Notatki i uwagi</label>
+    <textarea id="notes" placeholder="Wpisz uwagi dla wszystkich: terminy, wymiary, kontakty do fachowców…"></textarea>
+  </div>
+</div>
 <div class="wrap tools">
   <label><input type="checkbox" id="hide"> Ukryj zrobione</label>
   <label>Osoba <select id="fw"><option value="">Wszyscy</option></select></label>
@@ -293,6 +316,25 @@ $('#copy').addEventListener('click',async()=>{
   catch(e){toast('Nie udało się skopiować automatycznie')}
 });
 
+// gate code + notes (kept in the database, not in this file)
+function grow(){const n=$('#notes');n.style.height='auto';n.style.height=Math.max(96,n.scrollHeight+2)+'px'}
+async function writeMeta(field,value){
+  if(!ready)return;
+  inflight++;wseq++;
+  try{await rpc('save_meta',{p_key:LK,p_field:field,p_value:value});status('Zapisano')}
+  catch(e){status('Nie udało się zapisać — sprawdź internet i spróbuj ponownie',true)}
+  finally{inflight--;wseq++}
+}
+for(const f of ['notes','gate'])$('#'+f).addEventListener('input',e=>{
+  if(f==='notes')grow();
+  const k='meta|'+f,v=e.target.value;clearTimeout(timers[k]);status('Zapisywanie…');
+  timers[k]=setTimeout(()=>{delete timers[k];writeMeta(f,v)},700);
+});
+$('#gcopy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($('#gate').value);toast('Skopiowano kod')}
+  catch(e){$('#gate').select();toast('Zaznaczyłem kod — skopiuj go ręcznie')}
+});
+
 // load + keep in sync with other people
 let polling=false,fails=0;
 async function poll(){
@@ -304,6 +346,8 @@ async function poll(){
     fails=0;
     if(seq!==wseq||inflight||dragging||Object.keys(timers).length)return;
     items=new Map((d.items||[]).map(i=>[i.id,i]));
+    for(const f of ['notes','gate']){const el=$('#'+f);if(document.activeElement!==el&&el.value!==(d[f]||''))el.value=d[f]||''}
+    grow();
     if(d.name)document.title=d.name+' — prace i zakupy';
     if(!ready){ready=true;status('Zapisano · zmiany widzą wszyscy z linkiem')}
     render();
